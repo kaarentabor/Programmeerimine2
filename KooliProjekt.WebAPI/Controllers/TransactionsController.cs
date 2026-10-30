@@ -28,4 +28,18 @@ public class TransactionsController : ApiControllerBase
         var result = await _mediator.Send(new TransactionGetQuery { Id = id }, cancellationToken);
         return Result(result);
     }
+
+    [HttpPost("save")]
+    public async Task<IActionResult> Save([FromBody] TransactionDto transaction, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new TransactionSaveCommand { Transaction = transaction }, cancellationToken);
+        return Result(result);
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new TransactionDeleteCommand { Id = id }, cancellationToken);
+        return Result(result);
+    }
 }

@@ -28,4 +28,18 @@ public class FileAttachmentsController : ApiControllerBase
         var result = await _mediator.Send(new FileAttachmentGetQuery { Id = id }, cancellationToken);
         return Result(result);
     }
+
+    [HttpPost("save")]
+    public async Task<IActionResult> Save([FromBody] FileAttachmentDto fileAttachment, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new FileAttachmentSaveCommand { FileAttachment = fileAttachment }, cancellationToken);
+        return Result(result);
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new FileAttachmentDeleteCommand { Id = id }, cancellationToken);
+        return Result(result);
+    }
 }

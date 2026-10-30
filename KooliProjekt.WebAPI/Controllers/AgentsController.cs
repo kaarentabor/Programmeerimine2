@@ -28,4 +28,18 @@ public class AgentsController : ApiControllerBase
         var result = await _mediator.Send(new AgentGetQuery { Id = id }, cancellationToken);
         return Result(result);
     }
+
+    [HttpPost("save")]
+    public async Task<IActionResult> Save([FromBody] AgentDto agent, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new AgentSaveCommand { Agent = agent }, cancellationToken);
+        return Result(result);
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new AgentDeleteCommand { Id = id }, cancellationToken);
+        return Result(result);
+    }
 }
