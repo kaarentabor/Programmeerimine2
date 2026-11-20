@@ -1,0 +1,198 @@
+{
+  "info": {
+    "name": "KooliProjekt JWT kontroll",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5086"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Sisselogimine",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Token olemas\", function () { pm.expect(pm.response.code).to.eql(200); pm.expect(pm.response.json().value).to.be.a(\"string\"); });",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().value);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userName\":\"admin\",\"password\":\"Admin-demo-2026!\"}"
+            },
+            "url": "{{baseUrl}}/api/Authentication/authenticate"
+          }
+        },
+        {
+          "name": "Kaitstud klientide päring",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Ligipääs olemas\", function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/Clients"
+          }
+        },
+        {
+          "name": "Kaitstud salvestamine",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Salvestamine õnnestus\", function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clientId\":0,\"name\":\"Postman test\",\"email\":\"postman@example.com\"}"
+            },
+            "url": "{{baseUrl}}/api/Clients/save"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tavakasutaja",
+      "item": [
+        {
+          "name": "Sisselogimine",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Token olemas\", function () { pm.expect(pm.response.code).to.eql(200); pm.expect(pm.response.json().value).to.be.a(\"string\"); });",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().value);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userName\":\"kasutaja\",\"password\":\"Kasutaja-demo-2026!\"}"
+            },
+            "url": "{{baseUrl}}/api/Authentication/authenticate"
+          }
+        },
+        {
+          "name": "Kaitstud klientide päring",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Ligipääs olemas\", function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/Clients"
+          }
+        },
+        {
+          "name": "Kaitstud salvestamine",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Salvestamine õnnestus\", function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clientId\":0,\"name\":\"Postman test\",\"email\":\"postman@example.com\"}"
+            },
+            "url": "{{baseUrl}}/api/Clients/save"
+          }
+        }
+      ]
+    }
+  ]
+}

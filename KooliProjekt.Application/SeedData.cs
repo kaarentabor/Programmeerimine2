@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Authentication;
 using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application;
@@ -10,6 +11,13 @@ public static class SeedData
     // Väljamõeldud näidisandmed. example.com aadressid ei ole klientide päris kontaktid.
     public static async Task InitializeAsync(ApplicationDbContext db)
     {
+        // Ainult arenduskeskkonna demokontod; olemasolevaid kontosid ei muudeta.
+        if (!await db.Users.AnyAsync(x => x.UserName == "admin"))
+            db.Users.Add(new User { UserName = "admin", PasswordHash = PasswordHelper.Hash("Admin-demo-2026!"), IsAdmin = true });
+        if (!await db.Users.AnyAsync(x => x.UserName == "kasutaja"))
+            db.Users.Add(new User { UserName = "kasutaja", PasswordHash = PasswordHelper.Hash("Kasutaja-demo-2026!"), IsAdmin = false });
+        await db.SaveChangesAsync();
+
         string[] firstNames = { "Kaisa", "Martin", "Laura", "Rasmus", "Liis", "Karl", "Anna" };
         string[] lastNames = { "Tamm", "Saar", "Sepp", "Kask", "Mägi" };
         string[] places = { "Tallinna konverentsikeskus", "Tartu koolituskeskus", "Pärnu seminariruum", "Viljandi kultuurimaja", "Rakvere ettevõtluskeskus" };
