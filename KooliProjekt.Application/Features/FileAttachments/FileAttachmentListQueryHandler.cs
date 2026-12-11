@@ -1,38 +1,24 @@
 using KooliProjekt.Application.Infrastructure.Paging;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.FileAttachments;
 
 public class FileAttachmentListQueryHandler : IRequestHandler<FileAttachmentListQuery, OperationResult<PagedResult<FileAttachmentDto>>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IFileAttachmentRepository _repository;
 
-    public FileAttachmentListQueryHandler(ApplicationDbContext dbContext)
+    public FileAttachmentListQueryHandler(IFileAttachmentRepository repository)
     {
-        _dbContext = dbContext;
+        _repository = repository;
     }
 
     public async Task<OperationResult<PagedResult<FileAttachmentDto>>> Handle(FileAttachmentListQuery request, CancellationToken cancellationToken)
     {
-        var value = await _dbContext.FileAttachments.AsNoTracking()
-            .OrderBy(entity => entity.FileId)
-            .Select(entity => new FileAttachmentDto
-            {
-                EventTitle = entity.Event.Title,
-                FileId = entity.FileId,
-                EventId = entity.EventId,
-                Filename = entity.Filename,
-                FileType = entity.FileType,
-                UploadTime = entity.UploadTime
-            })
-            .GetPagedAsync(request.Page, request.PageSize, cancellationToken);
-
-        return new OperationResult<PagedResult<FileAttachmentDto>>(value);
+        var page = await _repository.ListAsync(request.Page, request.PageSize, cancellationToken);
+        return new OperationResult<PagedResult<FileAttachmentDto>>(page.Map(FileAttachmentDto.FromEntity));
     }
 }

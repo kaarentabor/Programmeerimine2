@@ -1,4 +1,5 @@
 using System;
+using KooliProjekt.Application.Data;
 
 namespace KooliProjekt.Application.Features.Events;
 
@@ -15,4 +16,19 @@ public class EventDto
     public string EventPlace { get; set; }
     public string Status { get; set; }
     public string Title { get; set; }
+
+    internal static EventDto FromEntity(Event entity) => new()
+    {
+        ClientName = entity.Client.Name,
+        EventId = entity.EventId,
+        ClientId = entity.ClientId,
+        EventTypeId = entity.EventTypeId,
+        InvoiceNumber = entity.InvoiceNumber,
+        Summary = entity.Summary,
+        StartDate = entity.StartDate,
+        EndDate = entity.EndDate,
+        EventPlace = entity.EventPlace,
+        Status = entity.Status,
+        Title = entity.Title
+    };
 }

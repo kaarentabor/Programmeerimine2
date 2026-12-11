@@ -1,42 +1,24 @@
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Payments;
 
 public class PaymentGetQueryHandler : IRequestHandler<PaymentGetQuery, OperationResult<PaymentDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IPaymentRepository _repository;
 
-    public PaymentGetQueryHandler(ApplicationDbContext dbContext)
+    public PaymentGetQueryHandler(IPaymentRepository repository)
     {
-        _dbContext = dbContext;
+        _repository = repository;
     }
 
     public async Task<OperationResult<PaymentDto>> Handle(PaymentGetQuery request, CancellationToken cancellationToken)
     {
-        var value = await _dbContext.Payments.AsNoTracking()
-            .Where(entity => entity.PaymentId == request.Id)
-            .Select(entity => new PaymentDto
-            {
-                EventTitle = entity.Event.Title,
-                InvoiceNumber = entity.Event.InvoiceNumber,
-                ClientName = entity.Registration.Transaction.Client.Name,
-                PaymentId = entity.PaymentId,
-                RegistrationId = entity.RegistrationId,
-                EventId = entity.EventId,
-                InvoiceId = entity.InvoiceId,
-                Amount = entity.Amount,
-                PaymentDate = entity.PaymentDate,
-                Status = entity.Status,
-                PaymentMethod = entity.PaymentMethod
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-
+        var entity = await _repository.GetByIdAsync(request.Id, cancellationToken);
+        var value = entity == null ? null : PaymentDto.FromEntity(entity);
         return new OperationResult<PaymentDto>(value);
     }
 }

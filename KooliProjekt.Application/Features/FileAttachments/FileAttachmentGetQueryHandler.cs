@@ -1,37 +1,24 @@
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.FileAttachments;
 
 public class FileAttachmentGetQueryHandler : IRequestHandler<FileAttachmentGetQuery, OperationResult<FileAttachmentDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IFileAttachmentRepository _repository;
 
-    public FileAttachmentGetQueryHandler(ApplicationDbContext dbContext)
+    public FileAttachmentGetQueryHandler(IFileAttachmentRepository repository)
     {
-        _dbContext = dbContext;
+        _repository = repository;
     }
 
     public async Task<OperationResult<FileAttachmentDto>> Handle(FileAttachmentGetQuery request, CancellationToken cancellationToken)
     {
-        var value = await _dbContext.FileAttachments.AsNoTracking()
-            .Where(entity => entity.FileId == request.Id)
-            .Select(entity => new FileAttachmentDto
-            {
-                EventTitle = entity.Event.Title,
-                FileId = entity.FileId,
-                EventId = entity.EventId,
-                Filename = entity.Filename,
-                FileType = entity.FileType,
-                UploadTime = entity.UploadTime
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-
+        var entity = await _repository.GetByIdAsync(request.Id, cancellationToken);
+        var value = entity == null ? null : FileAttachmentDto.FromEntity(entity);
         return new OperationResult<FileAttachmentDto>(value);
     }
 }

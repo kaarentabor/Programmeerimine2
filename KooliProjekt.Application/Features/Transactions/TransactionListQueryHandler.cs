@@ -1,43 +1,24 @@
 using KooliProjekt.Application.Infrastructure.Paging;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Transactions;
 
 public class TransactionListQueryHandler : IRequestHandler<TransactionListQuery, OperationResult<PagedResult<TransactionDto>>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly ITransactionRepository _repository;
 
-    public TransactionListQueryHandler(ApplicationDbContext dbContext)
+    public TransactionListQueryHandler(ITransactionRepository repository)
     {
-        _dbContext = dbContext;
+        _repository = repository;
     }
 
     public async Task<OperationResult<PagedResult<TransactionDto>>> Handle(TransactionListQuery request, CancellationToken cancellationToken)
     {
-        var value = await _dbContext.Transactions.AsNoTracking()
-            .OrderBy(entity => entity.TransactionId)
-            .Select(entity => new TransactionDto
-            {
-                ClientName = entity.Client.Name,
-                OutstandingAmount = entity.TotalPrice - entity.PaidAmount,
-                TransactionId = entity.TransactionId,
-                ClientId = entity.ClientId,
-                Name = entity.Name,
-                StartTime = entity.StartTime,
-                EndTime = entity.EndTime,
-                TotalPrice = entity.TotalPrice,
-                PaidAmount = entity.PaidAmount,
-                PaymentMethod = entity.PaymentMethod,
-                Summary = entity.Summary
-            })
-            .GetPagedAsync(request.Page, request.PageSize, cancellationToken);
-
-        return new OperationResult<PagedResult<TransactionDto>>(value);
+        var page = await _repository.ListAsync(request.Page, request.PageSize, cancellationToken);
+        return new OperationResult<PagedResult<TransactionDto>>(page.Map(TransactionDto.FromEntity));
     }
 }

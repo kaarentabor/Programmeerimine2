@@ -1,5 +1,6 @@
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using System.Threading;
@@ -19,16 +20,16 @@ public class FileAttachmentDeleteCommand : IRequest<OperationResult>, ITransacti
 
 public class FileAttachmentSaveCommandHandler : IRequestHandler<FileAttachmentSaveCommand, OperationResult<FileAttachmentDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IFileAttachmentRepository _repository;
 
-    public FileAttachmentSaveCommandHandler(ApplicationDbContext dbContext) => _dbContext = dbContext;
+    public FileAttachmentSaveCommandHandler(IUnitOfWork unitOfWork) => _repository = unitOfWork.FileAttachments;
 
     public async Task<OperationResult<FileAttachmentDto>> Handle(FileAttachmentSaveCommand request, CancellationToken cancellationToken)
     {
         var dto = request.FileAttachment;
         var entity = dto.FileId == 0
             ? new FileAttachment()
-            : await _dbContext.FileAttachments.FindAsync(new object[] { dto.FileId }, cancellationToken);
+            : await _repository.FindForUpdateAsync(dto.FileId, cancellationToken);
         if (entity == null)
             return new OperationResult<FileAttachmentDto>().AddError("File attachment not found.");
 
@@ -37,26 +38,24 @@ public class FileAttachmentSaveCommandHandler : IRequestHandler<FileAttachmentSa
         entity.FileType = dto.FileType;
         entity.UploadTime = dto.UploadTime;
         if (dto.FileId == 0)
-            _dbContext.FileAttachments.Add(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        dto.FileId = entity.FileId;
-        return new OperationResult<FileAttachmentDto>(dto);
+            await _repository.AddAsync(entity, cancellationToken);
+        else
+            await _repository.UpdateAsync(entity, cancellationToken);
+        var saved = await _repository.GetByIdAsync(entity.FileId, cancellationToken);
+        return new OperationResult<FileAttachmentDto>(FileAttachmentDto.FromEntity(saved));
     }
 }
 
 public class FileAttachmentDeleteCommandHandler : IRequestHandler<FileAttachmentDeleteCommand, OperationResult>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IFileAttachmentRepository _repository;
 
-    public FileAttachmentDeleteCommandHandler(ApplicationDbContext dbContext) => _dbContext = dbContext;
+    public FileAttachmentDeleteCommandHandler(IUnitOfWork unitOfWork) => _repository = unitOfWork.FileAttachments;
 
     public async Task<OperationResult> Handle(FileAttachmentDeleteCommand request, CancellationToken cancellationToken)
     {
-        var entity = await _dbContext.FileAttachments.FindAsync(new object[] { request.Id }, cancellationToken);
-        if (entity == null)
+        if (!await _repository.DeleteAsync(request.Id, cancellationToken))
             return new OperationResult().AddError("File attachment not found.");
-        _dbContext.FileAttachments.Remove(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
         return new OperationResult();
     }
 }

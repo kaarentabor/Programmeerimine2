@@ -1,5 +1,6 @@
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using System.Threading;
@@ -19,16 +20,16 @@ public class TransactionDeleteCommand : IRequest<OperationResult>, ITransactiona
 
 public class TransactionSaveCommandHandler : IRequestHandler<TransactionSaveCommand, OperationResult<TransactionDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly ITransactionRepository _repository;
 
-    public TransactionSaveCommandHandler(ApplicationDbContext dbContext) => _dbContext = dbContext;
+    public TransactionSaveCommandHandler(IUnitOfWork unitOfWork) => _repository = unitOfWork.Transactions;
 
     public async Task<OperationResult<TransactionDto>> Handle(TransactionSaveCommand request, CancellationToken cancellationToken)
     {
         var dto = request.Transaction;
         var entity = dto.TransactionId == 0
             ? new Transaction()
-            : await _dbContext.Transactions.FindAsync(new object[] { dto.TransactionId }, cancellationToken);
+            : await _repository.FindForUpdateAsync(dto.TransactionId, cancellationToken);
         if (entity == null)
             return new OperationResult<TransactionDto>().AddError("Transaction not found.");
 
@@ -41,26 +42,24 @@ public class TransactionSaveCommandHandler : IRequestHandler<TransactionSaveComm
         entity.PaymentMethod = dto.PaymentMethod;
         entity.Summary = dto.Summary;
         if (dto.TransactionId == 0)
-            _dbContext.Transactions.Add(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        dto.TransactionId = entity.TransactionId;
-        return new OperationResult<TransactionDto>(dto);
+            await _repository.AddAsync(entity, cancellationToken);
+        else
+            await _repository.UpdateAsync(entity, cancellationToken);
+        var saved = await _repository.GetByIdAsync(entity.TransactionId, cancellationToken);
+        return new OperationResult<TransactionDto>(TransactionDto.FromEntity(saved));
     }
 }
 
 public class TransactionDeleteCommandHandler : IRequestHandler<TransactionDeleteCommand, OperationResult>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly ITransactionRepository _repository;
 
-    public TransactionDeleteCommandHandler(ApplicationDbContext dbContext) => _dbContext = dbContext;
+    public TransactionDeleteCommandHandler(IUnitOfWork unitOfWork) => _repository = unitOfWork.Transactions;
 
     public async Task<OperationResult> Handle(TransactionDeleteCommand request, CancellationToken cancellationToken)
     {
-        var entity = await _dbContext.Transactions.FindAsync(new object[] { request.Id }, cancellationToken);
-        if (entity == null)
+        if (!await _repository.DeleteAsync(request.Id, cancellationToken))
             return new OperationResult().AddError("Transaction not found.");
-        _dbContext.Transactions.Remove(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
         return new OperationResult();
     }
 }
