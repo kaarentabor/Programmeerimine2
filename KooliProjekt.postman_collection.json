@@ -193,6 +193,307 @@
           }
         }
       ]
+    },
+    {
+      "name": "Loendite filtrid",
+      "description": "Näidispäringud arenduskeskkonna algandmetega. Filtreid saab kombineerida. Kuupäevavahemik hõlmab mõlemat piirpäeva.",
+      "item": [
+        {
+          "name": "Sisselogimine",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Token olemas\", function () { pm.expect(pm.response.code).to.eql(200); pm.expect(pm.response.json().value).to.be.a(\"string\"); });",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().value);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userName\":\"kasutaja\",\"password\":\"Kasutaja-demo-2026!\"}"
+            },
+            "url": "{{baseUrl}}/api/Authentication/authenticate"
+          }
+        },
+        {
+          "name": "Korraldajad nime, e-posti ja rolli järgi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Filtreeritud tulemus', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json().value;",
+                  "  pm.expect(page.rowCount).to.be.greaterThan(0);",
+                  "  pm.expect(page.results).to.not.be.empty;",
+                  "  pm.expect(page.results.every(agent => agent.name.includes('Rasmus') && agent.email.includes('korraldaja01') && agent.role === 'Projektijuht')).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/Agents?name=Rasmus&email=korraldaja01&role=Projektijuht"
+          }
+        },
+        {
+          "name": "Telefonita kliendid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Filtreeritud tulemus', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json().value;",
+                  "  pm.expect(page.rowCount).to.be.greaterThan(0);",
+                  "  pm.expect(page.results).to.not.be.empty;",
+                  "  pm.expect(page.results.every(client => client.name.includes('Kaisa') && client.email.includes('klient01') && !client.phone?.trim())).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/Clients?name=Kaisa&email=klient01&hasPhone=false"
+          }
+        },
+        {
+          "name": "Registreerumistega üritused valitud kuupäeval",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Filtreeritud tulemus', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json().value;",
+                  "  pm.expect(page.rowCount).to.be.greaterThan(0);",
+                  "  pm.expect(page.results).to.not.be.empty;",
+                  "  pm.expect(page.results.every(event => event.title.includes('Projektijuhtimise') && event.eventTypeId === 1 && event.status === 'Planeeritud' && event.startDate.startsWith('2026-10-12'))).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/Events?title=Projektijuhtimise&eventTypeId=1&status=Planeeritud&startDateFrom=2026-10-12&startDateTo=2026-10-12&hasRegistrations=true"
+          }
+        },
+        {
+          "name": "Tasumata jäägita tehingud hinnavahemikus",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Filtreeritud tulemus', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json().value;",
+                  "  pm.expect(page.rowCount).to.be.greaterThan(0);",
+                  "  pm.expect(page.results).to.not.be.empty;",
+                  "  pm.expect(page.results.every(transaction => transaction.name.includes('KOOL-2026-001') && transaction.paymentMethod === 'Pangaülekanne' && transaction.totalPrice === 120 && transaction.startTime.startsWith('2026-09-28') && transaction.outstandingAmount <= 0)).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/Transactions?name=KOOL-2026-001&paymentMethod=Panga%C3%BClekanne&totalPriceMin=120&totalPriceMax=120&startTimeFrom=2026-09-28&startTimeTo=2026-09-28&hasOutstandingAmount=false"
+          }
+        },
+        {
+          "name": "Maksetega registreerumised valitud kuupäeval",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Filtreeritud tulemus', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json().value;",
+                  "  pm.expect(page.rowCount).to.be.greaterThan(0);",
+                  "  pm.expect(page.results).to.not.be.empty;",
+                  "  pm.expect(page.results.every(registration => registration.status === 'Kinnitatud' && registration.registrationTime.startsWith('2026-09-28'))).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/Registrations?status=Kinnitatud&registrationDateFrom=2026-09-28&registrationDateTo=2026-09-28&hasPayments=true"
+          }
+        },
+        {
+          "name": "Tasutud maksed summa- ja kuupäevavahemikus",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Filtreeritud tulemus', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json().value;",
+                  "  pm.expect(page.rowCount).to.be.greaterThan(0);",
+                  "  pm.expect(page.results).to.not.be.empty;",
+                  "  pm.expect(page.results.every(payment => payment.status === 'Tasutud' && payment.paymentMethod === 'Pangaülekanne' && payment.amount === 120 && payment.paymentDate.startsWith('2026-10-02'))).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/Payments?status=Tasutud&paymentMethod=Panga%C3%BClekanne&amountMin=120&amountMax=120&paymentDateFrom=2026-10-02&paymentDateTo=2026-10-02"
+          }
+        },
+        {
+          "name": "PDF-manused failinime ja üleslaadimiskuupäeva järgi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Filtreeritud tulemus', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json().value;",
+                  "  pm.expect(page.rowCount).to.be.greaterThan(0);",
+                  "  pm.expect(page.results).to.not.be.empty;",
+                  "  pm.expect(page.results.every(file => file.filename.includes('koolitus-01') && file.fileType === 'application/pdf' && file.uploadTime.startsWith('2026-09-21'))).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/FileAttachments?filename=koolitus-01&fileType=application%2Fpdf&uploadDateFrom=2026-09-21&uploadDateTo=2026-09-21"
+          }
+        },
+        {
+          "name": "Tühi leht ümberpööratud summavahemiku korral",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Filtreeritud tulemus', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json().value;",
+                  "  pm.expect(page).to.deep.equal({ currentPage: 2, pageSize: 5, pageCount: 0, rowCount: 0, results: [] });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/Payments?amountMin=200&amountMax=100&page=2&pageSize=5"
+          }
+        },
+        {
+          "name": "Tühi leht sobimatu kliendi ID korral",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Filtreeritud tulemus', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const page = pm.response.json().value;",
+                  "  pm.expect(page).to.deep.equal({ currentPage: 2, pageSize: 5, pageCount: 0, rowCount: 0, results: [] });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/Clients?clientId=0&page=2&pageSize=5"
+          }
+        }
+      ]
     }
   ]
 }

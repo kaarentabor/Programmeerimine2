@@ -1,4 +1,6 @@
+using System;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Infrastructure.Paging;
@@ -17,9 +19,10 @@ public class TransactionRepository : BaseRepository<Transaction>, ITransactionRe
         return GetByIdAsync(WithRelatedData(), id, cancellationToken);
     }
 
-    public override Task<PagedResult<Transaction>> ListAsync(int page, int pageSize, CancellationToken cancellationToken)
+    public override Task<PagedResult<Transaction>> ListAsync(int page, int pageSize, CancellationToken cancellationToken,
+        Expression<Func<Transaction, bool>> filter = null)
     {
-        return ListAsync(WithRelatedData(), page, pageSize, cancellationToken);
+        return ListAsync(WithRelatedData(), page, pageSize, cancellationToken, filter);
     }
 
     private IQueryable<Transaction> WithRelatedData()

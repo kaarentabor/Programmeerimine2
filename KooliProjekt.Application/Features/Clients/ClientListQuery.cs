@@ -11,4 +11,9 @@ public class ClientListQuery : IRequest<OperationResult<PagedResult<ClientDto>>>
     public int Page { get; set; } = 1;
     [Range(1, 100)]
     public int PageSize { get; set; } = 10;
+
+    public int? ClientId { get; set; }
+    public string Name { get; set; }
+    public string Email { get; set; }
+    public bool? HasPhone { get; set; }
 }

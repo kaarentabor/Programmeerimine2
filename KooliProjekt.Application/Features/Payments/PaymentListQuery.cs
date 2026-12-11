@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel.DataAnnotations;
 using KooliProjekt.Application.Infrastructure.Paging;
 using KooliProjekt.Application.Infrastructure.Results;
@@ -11,4 +12,13 @@ public class PaymentListQuery : IRequest<OperationResult<PagedResult<PaymentDto>
     public int Page { get; set; } = 1;
     [Range(1, 100)]
     public int PageSize { get; set; } = 10;
+
+    public int? EventId { get; set; }
+    public int? RegistrationId { get; set; }
+    public string Status { get; set; }
+    public string PaymentMethod { get; set; }
+    public decimal? AmountMin { get; set; }
+    public decimal? AmountMax { get; set; }
+    public DateOnly? PaymentDateFrom { get; set; }
+    public DateOnly? PaymentDateTo { get; set; }
 }

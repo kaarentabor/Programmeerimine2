@@ -1,4 +1,6 @@
+using System;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Infrastructure.Paging;
@@ -19,13 +21,20 @@ public abstract class BaseRepository<T> : IBaseRepository<T> where T : class
 
     protected DbSet<T> Entities => _dbContext.Set<T>();
 
-    public virtual Task<PagedResult<T>> ListAsync(int page, int pageSize, CancellationToken cancellationToken)
+    public virtual Task<PagedResult<T>> ListAsync(int page, int pageSize, CancellationToken cancellationToken,
+        Expression<Func<T, bool>> filter = null)
     {
-        return ListAsync(Entities, page, pageSize, cancellationToken);
+        return ListAsync(Entities, page, pageSize, cancellationToken, filter);
     }
 
-    protected Task<PagedResult<T>> ListAsync(IQueryable<T> query, int page, int pageSize, CancellationToken cancellationToken)
+    protected Task<PagedResult<T>> ListAsync(IQueryable<T> query, int page, int pageSize,
+        CancellationToken cancellationToken, Expression<Func<T, bool>> filter)
     {
+        if (filter != null)
+        {
+            query = query.Where(filter);
+        }
+
         return query.AsNoTracking()
             .OrderBy(entity => EF.Property<int>(entity, _keyProperty))
             .GetPagedAsync(page, pageSize, cancellationToken);

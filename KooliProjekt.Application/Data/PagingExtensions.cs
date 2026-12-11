@@ -17,12 +17,8 @@ namespace KooliProjekt.Application.Data
                 pageSize = 10;
             }
 
-            var result = new PagedResult<T>
-            {
-                CurrentPage = page,
-                PageSize = pageSize,
-                RowCount = await query.CountAsync(cancellationToken)
-            };
+            var result = PagedResult<T>.Empty(pageSize, page);
+            result.RowCount = await query.CountAsync(cancellationToken);
 
             var pageCount = (double)result.RowCount / pageSize;
             result.PageCount = (int)Math.Ceiling(pageCount);

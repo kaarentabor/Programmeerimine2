@@ -13,6 +13,15 @@ namespace KooliProjekt.Application.Infrastructure.Paging
             Results = new List<T>();
         }
 
+        public static PagedResult<T> Empty(int pageSize = 10, int currentPage = 1)
+        {
+            return new PagedResult<T>
+            {
+                CurrentPage = currentPage,
+                PageSize = pageSize
+            };
+        }
+
         public PagedResult<TResult> Map<TResult>(Func<T, TResult> map)
         {
             return new PagedResult<TResult>

@@ -11,4 +11,9 @@ public class AgentListQuery : IRequest<OperationResult<PagedResult<AgentDto>>>
     public int Page { get; set; } = 1;
     [Range(1, 100)]
     public int PageSize { get; set; } = 10;
+
+    public int? AgentId { get; set; }
+    public string Name { get; set; }
+    public string Email { get; set; }
+    public string Role { get; set; }
 }
