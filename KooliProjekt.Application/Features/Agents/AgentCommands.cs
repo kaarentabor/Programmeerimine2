@@ -1,8 +1,8 @@
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -20,16 +20,16 @@ public class AgentDeleteCommand : IRequest<OperationResult>, ITransactional
 
 public class AgentSaveCommandHandler : IRequestHandler<AgentSaveCommand, OperationResult<AgentDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IAgentRepository _repository;
 
-    public AgentSaveCommandHandler(ApplicationDbContext dbContext) => _dbContext = dbContext;
+    public AgentSaveCommandHandler(IUnitOfWork unitOfWork) => _repository = unitOfWork.Agents;
 
     public async Task<OperationResult<AgentDto>> Handle(AgentSaveCommand request, CancellationToken cancellationToken)
     {
         var dto = request.Agent;
         var entity = dto.AgentId == 0
             ? new Agent()
-            : await _dbContext.Agents.FindAsync(new object[] { dto.AgentId }, cancellationToken);
+            : await _repository.FindForUpdateAsync(dto.AgentId, cancellationToken);
 
         if (entity == null)
             return new OperationResult<AgentDto>().AddError("Agent not found.");
@@ -38,28 +38,24 @@ public class AgentSaveCommandHandler : IRequestHandler<AgentSaveCommand, Operati
         entity.Email = dto.Email;
         entity.Role = dto.Role;
         if (dto.AgentId == 0)
-            _dbContext.Agents.Add(entity);
-
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        dto.AgentId = entity.AgentId;
-        return new OperationResult<AgentDto>(dto);
+            await _repository.AddAsync(entity, cancellationToken);
+        else
+            await _repository.UpdateAsync(entity, cancellationToken);
+        return new OperationResult<AgentDto>(AgentDto.FromEntity(entity));
     }
 }
 
 public class AgentDeleteCommandHandler : IRequestHandler<AgentDeleteCommand, OperationResult>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IAgentRepository _repository;
 
-    public AgentDeleteCommandHandler(ApplicationDbContext dbContext) => _dbContext = dbContext;
+    public AgentDeleteCommandHandler(IUnitOfWork unitOfWork) => _repository = unitOfWork.Agents;
 
     public async Task<OperationResult> Handle(AgentDeleteCommand request, CancellationToken cancellationToken)
     {
-        var entity = await _dbContext.Agents.FindAsync(new object[] { request.Id }, cancellationToken);
-        if (entity == null)
+        if (!await _repository.DeleteAsync(request.Id, cancellationToken))
             return new OperationResult().AddError("Agent not found.");
 
-        _dbContext.Agents.Remove(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
         return new OperationResult();
     }
 }

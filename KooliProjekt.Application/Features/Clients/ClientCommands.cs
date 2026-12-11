@@ -1,5 +1,6 @@
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using System.Threading;
@@ -19,16 +20,16 @@ public class ClientDeleteCommand : IRequest<OperationResult>, ITransactional
 
 public class ClientSaveCommandHandler : IRequestHandler<ClientSaveCommand, OperationResult<ClientDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IClientRepository _repository;
 
-    public ClientSaveCommandHandler(ApplicationDbContext dbContext) => _dbContext = dbContext;
+    public ClientSaveCommandHandler(IUnitOfWork unitOfWork) => _repository = unitOfWork.Clients;
 
     public async Task<OperationResult<ClientDto>> Handle(ClientSaveCommand request, CancellationToken cancellationToken)
     {
         var dto = request.Client;
         var entity = dto.ClientId == 0
             ? new Client()
-            : await _dbContext.Clients.FindAsync(new object[] { dto.ClientId }, cancellationToken);
+            : await _repository.FindForUpdateAsync(dto.ClientId, cancellationToken);
         if (entity == null)
             return new OperationResult<ClientDto>().AddError("Client not found.");
 
@@ -36,26 +37,23 @@ public class ClientSaveCommandHandler : IRequestHandler<ClientSaveCommand, Opera
         entity.Email = dto.Email;
         entity.Phone = dto.Phone;
         if (dto.ClientId == 0)
-            _dbContext.Clients.Add(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        dto.ClientId = entity.ClientId;
-        return new OperationResult<ClientDto>(dto);
+            await _repository.AddAsync(entity, cancellationToken);
+        else
+            await _repository.UpdateAsync(entity, cancellationToken);
+        return new OperationResult<ClientDto>(ClientDto.FromEntity(entity));
     }
 }
 
 public class ClientDeleteCommandHandler : IRequestHandler<ClientDeleteCommand, OperationResult>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IClientRepository _repository;
 
-    public ClientDeleteCommandHandler(ApplicationDbContext dbContext) => _dbContext = dbContext;
+    public ClientDeleteCommandHandler(IUnitOfWork unitOfWork) => _repository = unitOfWork.Clients;
 
     public async Task<OperationResult> Handle(ClientDeleteCommand request, CancellationToken cancellationToken)
     {
-        var entity = await _dbContext.Clients.FindAsync(new object[] { request.Id }, cancellationToken);
-        if (entity == null)
+        if (!await _repository.DeleteAsync(request.Id, cancellationToken))
             return new OperationResult().AddError("Client not found.");
-        _dbContext.Clients.Remove(entity);
-        await _dbContext.SaveChangesAsync(cancellationToken);
         return new OperationResult();
     }
 }

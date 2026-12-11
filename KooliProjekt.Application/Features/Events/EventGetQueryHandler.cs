@@ -1,42 +1,24 @@
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Events;
 
 public class EventGetQueryHandler : IRequestHandler<EventGetQuery, OperationResult<EventDto>>
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly IEventRepository _repository;
 
-    public EventGetQueryHandler(ApplicationDbContext dbContext)
+    public EventGetQueryHandler(IEventRepository repository)
     {
-        _dbContext = dbContext;
+        _repository = repository;
     }
 
     public async Task<OperationResult<EventDto>> Handle(EventGetQuery request, CancellationToken cancellationToken)
     {
-        var value = await _dbContext.Events.AsNoTracking()
-            .Where(entity => entity.EventId == request.Id)
-            .Select(entity => new EventDto
-            {
-                ClientName = entity.Client.Name,
-                EventId = entity.EventId,
-                ClientId = entity.ClientId,
-                EventTypeId = entity.EventTypeId,
-                InvoiceNumber = entity.InvoiceNumber,
-                Summary = entity.Summary,
-                StartDate = entity.StartDate,
-                EndDate = entity.EndDate,
-                EventPlace = entity.EventPlace,
-                Status = entity.Status,
-                Title = entity.Title
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-
+        var entity = await _repository.GetByIdAsync(request.Id, cancellationToken);
+        var value = entity == null ? null : EventDto.FromEntity(entity);
         return new OperationResult<EventDto>(value);
     }
 }
